@@ -47,7 +47,7 @@ describe('school management API', () => {
     assert.equal(body.data.items.length, 8);
   });
 
-  it('does not pretend unimplemented actions were saved', async () => {
+  it('handles actions in memory and warns there is no database', async () => {
     await startServer();
 
     const response = await fetch(`${apiUrl}/actions`, {
@@ -56,12 +56,37 @@ describe('school management API', () => {
         'Content-Type': 'application/json',
         Cookie: sessionCookie,
       },
-      body: JSON.stringify({ type: 'CREATE_SUPPLY_REQUEST', payload: {} }),
+      body: JSON.stringify({
+        type: 'CREATE_SUPPLY_REQUEST',
+        payload: {
+          department: 'Math',
+          reason: 'Need markers',
+          items: [{ itemId: 'item-4', quantity: 2 }],
+        },
+      }),
     });
     const body = await response.json();
 
-    assert.equal(response.status, 501);
-    assert.equal(body.error.code, 'ACTION_NOT_IMPLEMENTED');
+    assert.equal(response.status, 200);
+    assert.equal(body.data.supplyRequests.length, 3);
+    assert.match(body.message, /no database/i);
+  });
+
+  it('rejects unknown action types with a clear error', async () => {
+    await startServer();
+
+    const response = await fetch(`${apiUrl}/actions`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Cookie: sessionCookie,
+      },
+      body: JSON.stringify({ type: 'DOES_NOT_EXIST', payload: {} }),
+    });
+    const body = await response.json();
+
+    assert.equal(response.status, 422);
+    assert.equal(body.error.code, 'ACTION_FAILED');
   });
 
   it('rejects actions without an object payload', async () => {

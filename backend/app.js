@@ -8,6 +8,7 @@ import cors from 'cors';
 import { z } from 'zod';
 
 import { createSchoolData } from './data/schoolData.js';
+import { handleAction } from './actions.js';
 
 const DEMO_PASSWORD_HASH = '$2b$12$hAMvkH4mVG9e7Jr0hjcwWuy56zQs48n8vIrT/R6QomFrF3EnnhyCu';
 
@@ -130,7 +131,14 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
     if (!actionSchema.safeParse(req.body).success) {
       return sendError(res, 400, 'INVALID_ACTION', 'Send an action with a type and an object payload.');
     }
-    return sendError(res, 501, 'ACTION_NOT_IMPLEMENTED', 'This action is not handled by the demo backend yet.');
+
+    const result = handleAction(req.body.type, req.body.payload, schoolData);
+
+    if (result.error) {
+      return sendError(res, 422, 'ACTION_FAILED', result.error);
+    }
+
+    return res.json({ data: result.data, message: result.message });
   });
 
   // 4. Fallback 404 and error handler
