@@ -1,8 +1,7 @@
-import { promisify } from 'node:util';
+import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { rateLimit } from 'express-rate-limit';
 import express from 'express';
-import session from 'express-session';
 import helmet from 'helmet';
 import cors from 'cors';
 import { z } from 'zod';
@@ -30,6 +29,41 @@ const actionSchema = z.object({
   payload: z.record(z.string(), z.unknown()),
 });
 
+const SESSION_TTL_MS = 8 * 60 * 60 * 1000;
+const revokedTokens = new Set();
+
+function signToken(actorId, secret) {
+  const payload = Buffer.from(
+    JSON.stringify({ actorId, exp: Date.now() + SESSION_TTL_MS }),
+  ).toString('base64url');
+  const sig = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  return `${payload}.${sig}`;
+}
+
+function verifyToken(token, secret) {
+  if (!token || revokedTokens.has(token)) return null;
+  const [payload, sig] = token.split('.');
+  if (!payload || !sig) return null;
+  const expected = crypto.createHmac('sha256', secret).update(payload).digest('base64url');
+  const a = Buffer.from(sig);
+  const b = Buffer.from(expected);
+  if (a.length !== b.length || !crypto.timingSafeEqual(a, b)) return null;
+  try {
+    const data = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8'));
+    return data.exp > Date.now() ? data.actorId : null;
+  } catch {
+    return null;
+  }
+}
+
+function getToken(req) {
+  const auth = req.headers.authorization;
+  if (auth?.startsWith('Bearer ')) return auth.slice(7).trim();
+  const cookieHeader = req.headers.cookie || '';
+  const match = cookieHeader.match(/(?:^|;\s*)sid=([^;]+)/);
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
 function sendError(res, status, code, message) {
   return res.status(status).json({ error: { code, message } });
 }
@@ -46,7 +80,7 @@ function publicUser(actor) {
 }
 
 function requireLogin(req, res, next) {
-  if (!req.session.actorId) {
+  if (!req.actorId) {
     return sendError(res, 401, 'LOGIN_REQUIRED', 'Please log in to continue.');
   }
   return next();
@@ -61,7 +95,7 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   const schoolData = createSchoolData();
   const isProduction = process.env.NODE_ENV === 'production';
 
-  // 1. Security, CORS, JSON parsing, and cookie sessions
+  // 1. Security, CORS, JSON parsing, and stateless signed sessions
   app.set('trust proxy', 1);
   app.use(helmet());
   app.use(cors({
@@ -69,17 +103,11 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
     credentials: true,
   }));
   app.use(express.json({ limit: '100kb' }));
-  app.use(session({
-    secret: sessionSecret,
-    resave: false,
-    saveUninitialized: false,
-    cookie: {
-      httpOnly: true,
-      sameSite: isProduction ? 'none' : 'lax',
-      secure: isProduction,
-      maxAge: 8 * 60 * 60 * 1000,
-    },
-  }));
+  app.use((req, res, next) => {
+    req.token = getToken(req);
+    req.actorId = verifyToken(req.token, sessionSecret);
+    next();
+  });
 
   const loginLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
@@ -93,13 +121,13 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   // 2. Authentication routes
   app.get('/api/auth/session', async (req, res, next) => {
     try {
-      if (!req.session.actorId) return res.json({ user: null });
+      if (!req.actorId) return res.json({ user: null });
       let actor;
       if (isDbConfigured()) {
         await initDb();
-        actor = await findActorById(req.session.actorId);
+        actor = await findActorById(req.actorId);
       } else {
-        actor = schoolData.actors.find((item) => item.id === req.session.actorId);
+        actor = schoolData.actors.find((item) => item.id === req.actorId);
       }
       return res.json({ user: actor ? publicUser(actor) : null });
     } catch (error) {
@@ -132,27 +160,28 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
         return sendError(res, 401, 'LOGIN_FAILED', 'Email or password is incorrect.');
       }
 
-      await promisify(req.session.regenerate.bind(req.session))();
-      req.session.actorId = actor.id;
+      const token = signToken(actor.id, sessionSecret);
+      res.cookie('sid', token, {
+        httpOnly: true,
+        sameSite: isProduction ? 'none' : 'lax',
+        secure: isProduction,
+        maxAge: SESSION_TTL_MS,
+      });
 
-      return res.json({ user: publicUser(actor) });
+      return res.json({ user: publicUser(actor), token });
     } catch (error) {
       return next(error);
     }
   });
 
-  app.post('/api/auth/logout', async (req, res, next) => {
-    try {
-      await promisify(req.session.destroy.bind(req.session))();
-      res.clearCookie('connect.sid', {
-        httpOnly: true,
-        sameSite: 'lax',
-        secure: isProduction,
-      });
-      return res.json({ message: 'You are logged out.' });
-    } catch (error) {
-      return next(error);
-    }
+  app.post('/api/auth/logout', (req, res) => {
+    if (req.token) revokedTokens.add(req.token);
+    res.clearCookie('sid', {
+      httpOnly: true,
+      sameSite: isProduction ? 'none' : 'lax',
+      secure: isProduction,
+    });
+    return res.json({ message: 'You are logged out.' });
   });
 
   // 3. School data and actions

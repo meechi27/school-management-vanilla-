@@ -1,11 +1,27 @@
 const API_BASE_URL = (import.meta.env.VITE_API_BASE_URL || '/api').replace(/\/+$/, '');
+const TOKEN_KEY = 'school_auth_token';
+
+function getToken() {
+  return typeof sessionStorage !== 'undefined' ? sessionStorage.getItem(TOKEN_KEY) : null;
+}
+
+function setToken(token) {
+  if (typeof sessionStorage === 'undefined') return;
+  if (token) sessionStorage.setItem(TOKEN_KEY, token);
+  else sessionStorage.removeItem(TOKEN_KEY);
+}
 
 async function request(path, options = {}) {
   let response;
+  const token = getToken();
+  const headers = {
+    'Content-Type': 'application/json',
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  };
 
   try {
     response = await fetch(`${API_BASE_URL}${path}`, {
-      headers: { 'Content-Type': 'application/json' },
+      headers,
       credentials: 'include',
       ...options,
     });
@@ -37,15 +53,21 @@ export function getCurrentUser() {
   return request('/auth/session');
 }
 
-export function logIn(credentials) {
-  return request('/auth/login', {
+export async function logIn(credentials) {
+  const result = await request('/auth/login', {
     method: 'POST',
     body: JSON.stringify(credentials),
   });
+  if (result.token) setToken(result.token);
+  return result;
 }
 
-export function logOut() {
-  return request('/auth/logout', { method: 'POST' });
+export async function logOut() {
+  try {
+    return await request('/auth/logout', { method: 'POST' });
+  } finally {
+    setToken(null);
+  }
 }
 
 export function sendAction(action) {
