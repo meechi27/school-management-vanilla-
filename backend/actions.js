@@ -28,7 +28,7 @@ function nextRef(prefix, list) {
 
 // ── Main dispatcher ─────────────────────────────────────────
 
-export function handleAction(type, payload, schoolData) {
+export function handleAction(type, payload, schoolData, hasDb = false) {
   const handler = handlers[type];
   if (!handler) {
     return { error: `Unknown action type: ${type}` };
@@ -37,7 +37,9 @@ export function handleAction(type, payload, schoolData) {
     const message = handler(payload, schoolData);
     return {
       data: schoolData,
-      message: `${message}  ⚠️ No database — changes reset on server restart.`,
+      message: hasDb
+        ? message
+        : `${message}  ⚠️ No database — changes reset on server restart.`,
     };
   } catch (error) {
     return { error: error.message };

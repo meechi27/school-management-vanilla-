@@ -1,0 +1,157 @@
+-- Simplified 16-table MySQL schema for the School Management app
+
+CREATE TABLE IF NOT EXISTS actors (
+  id VARCHAR(64) PRIMARY KEY,
+  role VARCHAR(32) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(254) NOT NULL UNIQUE,
+  password_hash VARCHAR(255) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS classes (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(64) NOT NULL,
+  academic_year VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS students (
+  id VARCHAR(64) PRIMARY KEY,
+  first_name VARCHAR(80) NOT NULL,
+  last_name VARCHAR(80) NOT NULL,
+  class_id VARCHAR(64) NOT NULL,
+  guardian_phone VARCHAR(40) DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS suppliers (
+  id VARCHAR(64) PRIMARY KEY,
+  name VARCHAR(120) NOT NULL,
+  email VARCHAR(254) DEFAULT '',
+  phone VARCHAR(40) DEFAULT ''
+);
+
+CREATE TABLE IF NOT EXISTS items (
+  id VARCHAR(64) PRIMARY KEY,
+  code VARCHAR(64) NOT NULL UNIQUE,
+  name VARCHAR(120) NOT NULL,
+  category VARCHAR(64) NOT NULL,
+  unit VARCHAR(32) NOT NULL,
+  quantity INT NOT NULL DEFAULT 0,
+  min_stock INT NOT NULL DEFAULT 0,
+  price DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  location VARCHAR(120) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS movements (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  item_id VARCHAR(64) NOT NULL,
+  type VARCHAR(32) NOT NULL,
+  quantity INT NOT NULL,
+  date VARCHAR(32) NOT NULL,
+  party VARCHAR(160) DEFAULT NULL
+);
+
+CREATE TABLE IF NOT EXISTS supply_requests (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  requester_id VARCHAR(64) NOT NULL,
+  department VARCHAR(120) NOT NULL,
+  reason TEXT NOT NULL,
+  items JSON NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  created_at VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS purchase_requests (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  justification TEXT NOT NULL,
+  items JSON NOT NULL,
+  total DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  status VARCHAR(32) NOT NULL,
+  decision_note TEXT,
+  created_at VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS consultations (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  purchase_request_id VARCHAR(64) NOT NULL,
+  supplier_ids JSON NOT NULL,
+  deadline VARCHAR(32) NOT NULL,
+  status VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS offers (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  consultation_id VARCHAR(64) NOT NULL,
+  supplier_id VARCHAR(64) NOT NULL,
+  items JSON NOT NULL,
+  total DECIMAL(12, 2) NOT NULL DEFAULT 0,
+  delivery_days INT NOT NULL DEFAULT 1,
+  status VARCHAR(32) NOT NULL,
+  notes TEXT
+);
+
+CREATE TABLE IF NOT EXISTS purchase_orders (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  offer_id VARCHAR(64) NOT NULL,
+  supplier_id VARCHAR(64) NOT NULL,
+  items JSON NOT NULL,
+  expected_date VARCHAR(32) NOT NULL,
+  status VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS vehicles (
+  id VARCHAR(64) PRIMARY KEY,
+  registration VARCHAR(64) NOT NULL UNIQUE,
+  capacity INT NOT NULL,
+  condition_status VARCHAR(32) NOT NULL,
+  driver_id VARCHAR(64) DEFAULT NULL
+);
+
+CREATE TABLE IF NOT EXISTS transport_requests (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  student_id VARCHAR(64) NOT NULL,
+  description TEXT NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  created_at VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS routes (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  name VARCHAR(120) NOT NULL,
+  vehicle_id VARCHAR(64) NOT NULL,
+  driver_id VARCHAR(64) DEFAULT NULL,
+  stops JSON NOT NULL,
+  student_ids JSON NOT NULL,
+  departure VARCHAR(16) NOT NULL,
+  arrival VARCHAR(16) NOT NULL,
+  status VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS journeys (
+  id VARCHAR(64) PRIMARY KEY,
+  route_id VARCHAR(64) NOT NULL,
+  driver_id VARCHAR(64) NOT NULL,
+  date VARCHAR(32) NOT NULL,
+  actual_departure VARCHAR(16) DEFAULT NULL,
+  actual_arrival VARCHAR(16) DEFAULT NULL,
+  status VARCHAR(32) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS driver_reports (
+  id VARCHAR(64) PRIMARY KEY,
+  ref VARCHAR(64) NOT NULL,
+  driver_id VARCHAR(64) NOT NULL,
+  vehicle_id VARCHAR(64) DEFAULT NULL,
+  type VARCHAR(32) NOT NULL,
+  description TEXT NOT NULL,
+  status VARCHAR(32) NOT NULL,
+  admin_note TEXT,
+  date VARCHAR(32) NOT NULL
+);

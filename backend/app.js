@@ -9,6 +9,14 @@ import { z } from 'zod';
 
 import { createSchoolData } from './data/schoolData.js';
 import { handleAction } from './actions.js';
+import {
+  findActorByEmail,
+  findActorById,
+  initDb,
+  isDbConfigured,
+  loadSchoolData,
+  saveSchoolData,
+} from './db.js';
 
 const DEMO_PASSWORD_HASH = '$2b$12$hAMvkH4mVG9e7Jr0hjcwWuy56zQs48n8vIrT/R6QomFrF3EnnhyCu';
 
@@ -83,29 +91,54 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   });
 
   // 2. Authentication routes
-  app.get('/api/auth/session', (req, res) => {
-    const actor = schoolData.actors.find((item) => item.id === req.session.actorId);
-    return res.json({ user: actor ? publicUser(actor) : null });
+  app.get('/api/auth/session', async (req, res, next) => {
+    try {
+      if (!req.session.actorId) return res.json({ user: null });
+      let actor;
+      if (isDbConfigured()) {
+        await initDb();
+        actor = await findActorById(req.session.actorId);
+      } else {
+        actor = schoolData.actors.find((item) => item.id === req.session.actorId);
+      }
+      return res.json({ user: actor ? publicUser(actor) : null });
+    } catch (error) {
+      return next(error);
+    }
   });
 
-  app.post('/api/auth/login', loginLimiter, async (req, res) => {
-    const parsed = loginSchema.safeParse(req.body);
-    if (!parsed.success) {
-      return sendError(res, 400, 'INVALID_LOGIN', 'Enter a valid email address and password.');
+  app.post('/api/auth/login', loginLimiter, async (req, res, next) => {
+    try {
+      const parsed = loginSchema.safeParse(req.body);
+      if (!parsed.success) {
+        return sendError(res, 400, 'INVALID_LOGIN', 'Enter a valid email address and password.');
+      }
+
+      const email = parsed.data.email.trim().toLowerCase();
+      let actor;
+      let passwordHash = DEMO_PASSWORD_HASH;
+
+      if (isDbConfigured()) {
+        await initDb();
+        actor = await findActorByEmail(email);
+        if (actor) passwordHash = actor.password_hash;
+      } else {
+        actor = schoolData.actors.find((item) => item.email.toLowerCase() === email);
+      }
+
+      const passwordMatches = await bcrypt.compare(parsed.data.password, passwordHash);
+
+      if (!actor || !passwordMatches) {
+        return sendError(res, 401, 'LOGIN_FAILED', 'Email or password is incorrect.');
+      }
+
+      await promisify(req.session.regenerate.bind(req.session))();
+      req.session.actorId = actor.id;
+
+      return res.json({ user: publicUser(actor) });
+    } catch (error) {
+      return next(error);
     }
-
-    const email = parsed.data.email.trim().toLowerCase();
-    const actor = schoolData.actors.find((item) => item.email.toLowerCase() === email);
-    const passwordMatches = await bcrypt.compare(parsed.data.password, DEMO_PASSWORD_HASH);
-
-    if (!actor || !passwordMatches) {
-      return sendError(res, 401, 'LOGIN_FAILED', 'Email or password is incorrect.');
-    }
-
-    await promisify(req.session.regenerate.bind(req.session))();
-    req.session.actorId = actor.id;
-
-    return res.json({ user: publicUser(actor) });
   });
 
   app.post('/api/auth/logout', async (req, res, next) => {
@@ -123,22 +156,45 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   });
 
   // 3. School data and actions
-  app.get('/api/school-data', requireLogin, (req, res) => {
-    return res.json({ data: schoolData });
+  app.get('/api/school-data', requireLogin, async (req, res, next) => {
+    try {
+      if (isDbConfigured()) {
+        await initDb();
+        return res.json({ data: await loadSchoolData() });
+      }
+      return res.json({ data: schoolData });
+    } catch (error) {
+      return next(error);
+    }
   });
 
-  app.post('/api/actions', requireLogin, (req, res) => {
-    if (!actionSchema.safeParse(req.body).success) {
-      return sendError(res, 400, 'INVALID_ACTION', 'Send an action with a type and an object payload.');
+  app.post('/api/actions', requireLogin, async (req, res, next) => {
+    try {
+      if (!actionSchema.safeParse(req.body).success) {
+        return sendError(res, 400, 'INVALID_ACTION', 'Send an action with a type and an object payload.');
+      }
+
+      const useDb = isDbConfigured();
+      let currentData = schoolData;
+      if (useDb) {
+        await initDb();
+        currentData = await loadSchoolData();
+      }
+
+      const result = handleAction(req.body.type, req.body.payload, currentData, useDb);
+
+      if (result.error) {
+        return sendError(res, 422, 'ACTION_FAILED', result.error);
+      }
+
+      if (useDb) {
+        await saveSchoolData(result.data);
+      }
+
+      return res.json({ data: result.data, message: result.message });
+    } catch (error) {
+      return next(error);
     }
-
-    const result = handleAction(req.body.type, req.body.payload, schoolData);
-
-    if (result.error) {
-      return sendError(res, 422, 'ACTION_FAILED', result.error);
-    }
-
-    return res.json({ data: result.data, message: result.message });
   });
 
   // 4. Fallback 404 and error handler
