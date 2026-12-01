@@ -158,4 +158,74 @@ describe('MVP screens', () => {
     expect(consoleError).not.toHaveBeenCalled();
     consoleError.mockRestore();
   });
+
+  it('guards FormDialog fields against invalid phone, number, and missing required values', async () => {
+    const onSubmit = vi.fn();
+    document.body.innerHTML = '<div id="app"></div>';
+    container = document.querySelector('#app');
+    root = createRoot(container);
+
+    act(() => root.render(createElement(FormDialog, {
+      fields: [
+        { name: 'name', label: 'Student name', required: true },
+        { name: 'capacity', label: 'Capacity', type: 'number', min: 5, defaultValue: 2 },
+        { name: 'phone', label: 'Phone', type: 'tel', defaultValue: 'abc' },
+        { name: 'deadline', label: 'Deadline', type: 'date', defaultValue: '2000-01-01' },
+      ],
+      onClose: () => {},
+      onSubmit,
+      title: 'Guard Test',
+    })));
+
+    await act(async () => {
+      document.querySelector('[role="dialog"] form').dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
+    });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    const text = document.querySelector('[role="dialog"]').textContent;
+    expect(text).toContain('Student name is required.');
+    expect(text).toContain('Capacity must be at least 5.');
+    expect(text).toContain('Enter a valid phone number');
+    expect(text).toContain('Deadline cannot be earlier than');
+  });
+
+  it('guards item-lines against missing item selection and duplicate items', async () => {
+    const onSubmit = vi.fn();
+    document.body.innerHTML = '<div id="app"></div>';
+    container = document.querySelector('#app');
+    root = createRoot(container);
+
+    act(() => root.render(createElement(FormDialog, {
+      fields: [
+        {
+          name: 'items',
+          label: 'Items',
+          type: 'item-lines',
+          required: true,
+          withPrice: true,
+          items: [{ id: 'item-1', name: 'Paper', code: 'ST-100' }],
+        },
+      ],
+      initialValues: {
+        items: [
+          { itemId: 'item-1', quantity: 2, unitPrice: 100 },
+          { itemId: 'item-1', quantity: 1, unitPrice: 100 },
+        ],
+      },
+      onClose: () => {},
+      onSubmit,
+      title: 'Item Lines Test',
+    })));
+
+    await act(async () => {
+      document.querySelector('[role="dialog"] form').dispatchEvent(
+        new Event('submit', { bubbles: true, cancelable: true }),
+      );
+    });
+
+    expect(onSubmit).not.toHaveBeenCalled();
+    expect(document.querySelector('[role="dialog"]').textContent).toContain('Remove duplicate items.');
+  });
 });

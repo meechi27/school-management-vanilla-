@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import { Loader2Icon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react';
 import { cn } from 'cn';
 
 import { useApp } from '../context/AppContext.jsx';
@@ -278,27 +278,44 @@ export function ConfirmAction({
   disabled = false,
 }) {
   const [open, setOpen] = useState(false);
+  const [isConfirming, setIsConfirming] = useState(false);
+
+  async function handleConfirm() {
+    if (isConfirming) return;
+    setIsConfirming(true);
+    try {
+      await onConfirm();
+      setOpen(false);
+    } finally {
+      setIsConfirming(false);
+    }
+  }
+
   return (
     <>
       <Button disabled={disabled} onClick={() => setOpen(true)} type="button" variant={variant}>
         {children}
       </Button>
       {open && (
-        <Dialog onClose={() => setOpen(false)} title={title}>
+        <Dialog onClose={() => !isConfirming && setOpen(false)} title={title}>
           <p className="text-sm text-muted-foreground">{message}</p>
           <div className="flex justify-end gap-2 pt-2">
-            <Button onClick={() => setOpen(false)} type="button" variant="secondary">
+            <Button
+              disabled={isConfirming}
+              onClick={() => setOpen(false)}
+              type="button"
+              variant="secondary"
+            >
               Cancel
             </Button>
             <Button
-              onClick={() => {
-                onConfirm();
-                setOpen(false);
-              }}
+              disabled={isConfirming}
+              onClick={handleConfirm}
               type="button"
               variant="primary"
             >
-              Confirm
+              {isConfirming && <Loader2Icon className="size-3.5 animate-spin" />}
+              {isConfirming ? 'Working…' : 'Confirm'}
             </Button>
           </div>
         </Dialog>
@@ -308,7 +325,99 @@ export function ConfirmAction({
 }
 
 const nativeSelectClass =
-  'w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50';
+  'w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 aria-invalid:border-destructive';
+
+const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+const PHONE_RE = /^[+\d\s()-]{6,20}$/;
+
+function getTodayDate() {
+  return new Date().toLocaleDateString('en-CA');
+}
+
+function validateField(field, value) {
+  if (field.type === 'item-lines') {
+    if (field.required && (!value || value.length === 0)) {
+      return `Add at least one item.`;
+    }
+    const seen = new Set();
+    for (const line of value ?? []) {
+      if (!line.itemId) return 'Choose an item for every row.';
+      if (seen.has(line.itemId)) return 'Remove duplicate items.';
+      seen.add(line.itemId);
+      if (!Number.isFinite(Number(line.quantity)) || Number(line.quantity) <= 0) {
+        return 'Every item quantity must be greater than 0.';
+      }
+      if (
+        field.withPrice &&
+        (String(line.unitPrice ?? '').trim() === '' ||
+          !Number.isFinite(Number(line.unitPrice)) ||
+          Number(line.unitPrice) < 0)
+      ) {
+        return 'Enter a valid unit price (0 or more) for every item.';
+      }
+    }
+    return '';
+  }
+
+  if (field.type === 'multi-select') {
+    if (field.required && (!Array.isArray(value) || value.length === 0)) {
+      return `Select at least one ${field.label.toLowerCase()}.`;
+    }
+    return '';
+  }
+
+  if (field.type === 'checkbox') {
+    if (field.required && !value) return `${field.label} must be checked.`;
+    return '';
+  }
+
+  const text = String(value ?? '').trim();
+  if (field.required && text === '') {
+    if (field.type === 'select' && (!field.options || field.options.length === 0)) {
+      return `No options available for ${field.label.toLowerCase()}.`;
+    }
+    return `${field.label} is required.`;
+  }
+
+  if (text === '') return '';
+
+  if (field.type === 'number') {
+    const num = Number(text);
+    if (!Number.isFinite(num)) return `${field.label} must be a valid number.`;
+    if (field.min !== undefined && num < field.min) {
+      return `${field.label} must be at least ${field.min}.`;
+    }
+    if (field.max !== undefined && num > field.max) {
+      return `${field.label} must be at most ${field.max}.`;
+    }
+  }
+
+  if (field.type === 'email' && !EMAIL_RE.test(text)) {
+    return 'Enter a valid email address.';
+  }
+
+  if (field.type === 'tel' && !PHONE_RE.test(text)) {
+    return 'Enter a valid phone number (at least 6 digits).';
+  }
+
+  if (field.type === 'date') {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(text)) return 'Enter a valid date.';
+    const minDate = field.min ?? (field.allowPast ? undefined : getTodayDate());
+    if (minDate && text < minDate) {
+      return `${field.label} cannot be earlier than ${minDate}.`;
+    }
+  }
+
+  if (field.type === 'time' && !/^\d{2}:\d{2}$/.test(text)) {
+    return 'Enter a valid time (HH:MM).';
+  }
+
+  if (field.minLength && text.length < field.minLength) {
+    return `${field.label} must be at least ${field.minLength} characters.`;
+  }
+
+  return '';
+}
 
 export function FormDialog({
   title,
@@ -334,124 +443,170 @@ export function FormDialog({
     ]),
   );
   const [values, setValues] = useState(defaults);
-  const [error, setError] = useState('');
+  const [fieldErrors, setFieldErrors] = useState({});
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  function submit(event) {
-    event.preventDefault();
-    const invalid = fields.find((field) => {
-      const value = values[field.name];
-      if (field.required && (Array.isArray(value) ? value.length === 0 : String(value ?? '').trim() === '')) {
-        return true;
-      }
-      if (field.type === 'item-lines' && (!value?.length || value.some((line) => Number(line.quantity) <= 0))) {
-        return true;
-      }
-      if (field.type === 'number' && field.min !== undefined && Number(value) < field.min) {
-        return true;
-      }
-      return false;
-    });
-    if (invalid) {
-      setError(`${invalid.label} is required or invalid.`);
-      return;
+  function updateValue(name, nextValue) {
+    setValues((prev) => ({ ...prev, [name]: nextValue }));
+    if (fieldErrors[name]) {
+      setFieldErrors((prev) => {
+        const copy = { ...prev };
+        delete copy[name];
+        return copy;
+      });
     }
-    onSubmit(values);
   }
 
+  async function submit(event) {
+    event.preventDefault();
+    if (isSubmitting) return;
+
+    const errors = {};
+    for (const field of fields) {
+      const msg = validateField(field, values[field.name]);
+      if (msg) errors[field.name] = msg;
+    }
+
+    if (Object.keys(errors).length > 0) {
+      setFieldErrors(errors);
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await onSubmit(values);
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
+
+  const firstError = Object.values(fieldErrors)[0] || '';
+
   return (
-    <Dialog onClose={onClose} size={size} title={title}>
-      <form className="grid gap-4 sm:grid-cols-2" onSubmit={submit}>
-        {fields.map((field) => (
-          <div className={cn('space-y-1.5', field.wide && 'sm:col-span-2')} key={field.name}>
-            <Label>
-              {field.label}
-              {field.required && <span aria-label="required" className="text-destructive"> *</span>}
-            </Label>
-            {field.type === 'textarea' ? (
-              <Textarea
-                onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
-                required={field.required}
-                rows={3}
-                value={values[field.name]}
-              />
-            ) : field.type === 'select' ? (
-              <select
-                className={cn(nativeSelectClass, 'h-8')}
-                onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
-                required={field.required}
-                value={values[field.name]}
-              >
-                {!field.required && <option value="">Select…</option>}
-                {field.options?.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            ) : field.type === 'multi-select' ? (
-              <select
-                className={cn(nativeSelectClass, 'min-h-24')}
-                multiple
-                onChange={(event) =>
-                  setValues({
-                    ...values,
-                    [field.name]: Array.from(event.target.selectedOptions, (option) => option.value),
-                  })
-                }
-                value={values[field.name]}
-              >
-                {field.options?.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            ) : field.type === 'checkbox' ? (
-              <div className="pt-1">
-                <input
-                  checked={Boolean(values[field.name])}
-                  className="size-4 rounded border-input"
-                  onChange={(event) => setValues({ ...values, [field.name]: event.target.checked })}
-                  type="checkbox"
+    <Dialog onClose={() => !isSubmitting && onClose()} size={size} title={title}>
+      <form className="grid gap-4 sm:grid-cols-2" noValidate onSubmit={submit}>
+        {fields.map((field) => {
+          const fieldError = fieldErrors[field.name];
+          const inputId = `field-${field.name}`;
+          return (
+            <div className={cn('space-y-1.5', field.wide && 'sm:col-span-2')} key={field.name}>
+              <Label htmlFor={inputId}>
+                {field.label}
+                {field.required && <span aria-label="required" className="text-destructive"> *</span>}
+              </Label>
+              {field.type === 'textarea' ? (
+                <Textarea
+                  aria-invalid={Boolean(fieldError)}
+                  id={inputId}
+                  onChange={(event) => updateValue(field.name, event.target.value)}
+                  required={field.required}
+                  rows={3}
+                  value={values[field.name]}
                 />
-              </div>
-            ) : field.type === 'item-lines' ? (
-              <ItemLines
-                items={field.items}
-                lines={values[field.name] ?? []}
-                onChange={(lines) => setValues({ ...values, [field.name]: lines })}
-                withPrice={field.withPrice}
-              />
-            ) : (
-              <Input
-                max={field.max}
-                min={field.min}
-                onChange={(event) => setValues({ ...values, [field.name]: event.target.value })}
-                required={field.required}
-                step={field.step}
-                type={field.type ?? 'text'}
-                value={values[field.name]}
-              />
-            )}
-          </div>
-        ))}
-        {error && (
+              ) : field.type === 'select' ? (
+                <select
+                  aria-invalid={Boolean(fieldError)}
+                  className={cn(nativeSelectClass, 'h-8')}
+                  id={inputId}
+                  onChange={(event) => updateValue(field.name, event.target.value)}
+                  required={field.required}
+                  value={values[field.name]}
+                >
+                  {!field.required && <option value="">Select…</option>}
+                  {field.required && <option value="">Select…</option>}
+                  {field.options?.map((option) => (
+                    <option key={option.value} value={option.value}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              ) : field.type === 'multi-select' ? (
+                <div className="space-y-1">
+                  <select
+                    aria-invalid={Boolean(fieldError)}
+                    className={cn(nativeSelectClass, 'min-h-24')}
+                    id={inputId}
+                    multiple
+                    onChange={(event) =>
+                      updateValue(
+                        field.name,
+                        Array.from(event.target.selectedOptions, (option) => option.value),
+                      )
+                    }
+                    value={values[field.name]}
+                  >
+                    {field.options?.map((option) => (
+                      <option key={option.value} value={option.value}>
+                        {option.label}
+                      </option>
+                    ))}
+                  </select>
+                  <p className="text-xs text-muted-foreground">
+                    {(values[field.name] ?? []).length} selected (Ctrl/Cmd + click for multiple)
+                  </p>
+                </div>
+              ) : field.type === 'checkbox' ? (
+                <div className="pt-1">
+                  <input
+                    aria-invalid={Boolean(fieldError)}
+                    checked={Boolean(values[field.name])}
+                    className="size-4 rounded border-input"
+                    id={inputId}
+                    onChange={(event) => updateValue(field.name, event.target.checked)}
+                    type="checkbox"
+                  />
+                </div>
+              ) : field.type === 'item-lines' ? (
+                <ItemLines
+                  items={field.items}
+                  lines={values[field.name] ?? []}
+                  onChange={(lines) => updateValue(field.name, lines)}
+                  required={field.required}
+                  withPrice={field.withPrice}
+                />
+              ) : (
+                <Input
+                  aria-invalid={Boolean(fieldError)}
+                  id={inputId}
+                  max={field.max}
+                  min={
+                    field.type === 'date'
+                      ? field.min ?? (field.allowPast ? undefined : getTodayDate())
+                      : field.min
+                  }
+                  onChange={(event) => updateValue(field.name, event.target.value)}
+                  required={field.required}
+                  step={field.step}
+                  type={field.type ?? 'text'}
+                  value={values[field.name]}
+                />
+              )}
+              {fieldError && (
+                <p className="text-xs font-medium text-destructive">{fieldError}</p>
+              )}
+            </div>
+          );
+        })}
+        {firstError && (
           <p className="text-sm font-medium text-destructive sm:col-span-2" role="alert">
-            {error}
+            Please fix the highlighted fields before saving.
           </p>
         )}
         <footer className="flex justify-end gap-2 pt-2 sm:col-span-2">
-          <Button onClick={onClose} type="button" variant="secondary">
+          <Button disabled={isSubmitting} onClick={onClose} type="button" variant="secondary">
             Cancel
           </Button>
-          <Button type="submit">{submitLabel}</Button>
+          <Button disabled={isSubmitting} type="submit">
+            {isSubmitting && <Loader2Icon className="size-3.5 animate-spin" />}
+            {isSubmitting ? 'Saving…' : submitLabel}
+          </Button>
         </footer>
       </form>
     </Dialog>
   );
 }
 
-function ItemLines({ items, lines, onChange, withPrice }) {
+function ItemLines({ items, lines, onChange, required, withPrice }) {
   function update(index, key, value) {
     onChange(lines.map((line, lineIndex) => (lineIndex === index ? { ...line, [key]: value } : line)));
   }
@@ -494,6 +649,7 @@ function ItemLines({ items, lines, onChange, withPrice }) {
           )}
           <Button
             aria-label="Remove item"
+            disabled={required && lines.length <= 1}
             onClick={() => onChange(lines.filter((_, lineIndex) => lineIndex !== index))}
             size="icon"
             type="button"

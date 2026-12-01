@@ -1,10 +1,20 @@
+import { useState } from 'react';
 import { Link, NavLink, useLocation, useNavigate } from 'react-router-dom';
-import { LogOutIcon, RefreshCwIcon, XIcon } from 'lucide-react';
+import { Loader2Icon, LogOutIcon, RefreshCwIcon, XIcon } from 'lucide-react';
 import { cn } from 'cn';
 
 import { useApp } from '../context/AppContext.jsx';
 import { dashboardPath, navigationByActor } from '../routes.jsx';
+import { Badge } from './ui/badge.jsx';
 import { Button, ConfirmAction } from './ui.jsx';
+
+const roleStyles = {
+  principal: 'border-purple-500/25 bg-purple-500/15 text-purple-700',
+  inventory_manager: 'border-blue-500/25 bg-blue-500/15 text-blue-700',
+  teacher: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-700',
+  supplier: 'border-amber-500/25 bg-amber-500/15 text-amber-700',
+  driver: 'border-cyan-500/25 bg-cyan-500/15 text-cyan-700',
+};
 
 export function Layout({ children }) {
   const {
@@ -17,6 +27,7 @@ export function Layout({ children }) {
   } = useApp();
   const navigate = useNavigate();
   const location = useLocation();
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const actor = state.actors.find((item) => item.id === state.currentActorId);
   if (!actor) return null;
 
@@ -24,7 +35,13 @@ export function Layout({ children }) {
     navigationByActor[actor.id].find(([, path]) => path === location.pathname)?.[0] ?? 'Dashboard';
 
   async function signOut() {
-    if (await logOut()) navigate('/login', { replace: true });
+    if (isSigningOut) return;
+    setIsSigningOut(true);
+    try {
+      if (await logOut()) navigate('/login', { replace: true });
+    } finally {
+      setIsSigningOut(false);
+    }
   }
 
   return (
@@ -46,6 +63,18 @@ export function Layout({ children }) {
         <p className="mb-2 px-2 text-[11px] font-semibold tracking-wider text-muted-foreground uppercase">
           Workspace
         </p>
+
+        <div className="mb-4 rounded-lg border border-border bg-muted/40 p-2.5 space-y-1.5">
+          <Badge
+            className={cn('capitalize font-medium', roleStyles[actor.role])}
+            variant="outline"
+          >
+            {actor.role.replaceAll('_', ' ')}
+          </Badge>
+          <p className="truncate text-xs text-muted-foreground" title={actor.email}>
+            {actor.email}
+          </p>
+        </div>
 
         <nav aria-label={`${actor.title} navigation`} className="flex flex-1 flex-col gap-1">
           {navigationByActor[actor.id].map(([label, path]) => (
@@ -116,9 +145,13 @@ export function Layout({ children }) {
               <RefreshCwIcon className="size-3.5" />
               Reload School Data
             </ConfirmAction>
-            <Button onClick={signOut} variant="quiet">
-              <LogOutIcon className="size-3.5" />
-              Log out
+            <Button disabled={isSigningOut} onClick={signOut} variant="quiet">
+              {isSigningOut ? (
+                <Loader2Icon className="size-3.5 animate-spin" />
+              ) : (
+                <LogOutIcon className="size-3.5" />
+              )}
+              {isSigningOut ? 'Signing out…' : 'Log out'}
             </Button>
           </div>
         </header>

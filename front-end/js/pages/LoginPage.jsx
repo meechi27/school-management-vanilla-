@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
+import { Loader2Icon } from 'lucide-react';
 
 import { Button } from '../components/ui.jsx';
 import {
@@ -28,11 +29,23 @@ export function LoginPage() {
 
   async function submitLogin(event) {
     event.preventDefault();
+    if (isLoggingIn) return;
+
+    const cleanEmail = email.trim();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError('Enter a valid email address.');
+      return;
+    }
+    if (!password) {
+      setError('Password is required.');
+      return;
+    }
+
     setError('');
     setIsLoggingIn(true);
 
     try {
-      const signedInUser = await logIn({ email, password });
+      const signedInUser = await logIn({ email: cleanEmail, password });
       navigate(dashboardPath[signedInUser.actorId] ?? '/principal/dashboard', {
         replace: true,
       });
@@ -64,7 +77,7 @@ export function LoginPage() {
             </CardDescription>
           </CardHeader>
           <CardContent>
-            <form className="login-form space-y-4" onSubmit={submitLogin}>
+            <form className="login-form space-y-4" noValidate onSubmit={submitLogin}>
               <div className="space-y-1.5">
                 <Label htmlFor="login-email">Email</Label>
                 <Input
@@ -96,6 +109,7 @@ export function LoginPage() {
               )}
 
               <Button className="w-full" disabled={isLoggingIn} type="submit">
+                {isLoggingIn && <Loader2Icon className="size-4 animate-spin" />}
                 {isLoggingIn ? 'Signing in…' : 'Sign in'}
               </Button>
             </form>

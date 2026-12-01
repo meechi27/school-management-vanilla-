@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { Loader2Icon } from 'lucide-react';
 
 import { Button } from './components/ui/button.jsx';
 import { Toaster } from './components/ui/sonner.jsx';
@@ -10,7 +11,8 @@ export function AppRoutes() {
 
   if (isLoading) {
     return (
-      <main className="flex min-h-screen items-center justify-center p-6 text-sm text-muted-foreground" aria-live="polite">
+      <main className="flex min-h-screen items-center justify-center gap-2 p-6 text-sm text-muted-foreground" aria-live="polite">
+        <Loader2Icon className="size-4 animate-spin" />
         Loading school data…
       </main>
     );
