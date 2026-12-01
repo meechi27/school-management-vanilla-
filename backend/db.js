@@ -1,12 +1,9 @@
-import fs from 'node:fs/promises';
-import path from 'node:path';
-import { fileURLToPath } from 'node:url';
 import mysql from 'mysql2/promise';
 
 import { actors as defaultActors, createSchoolData } from './data/schoolData.js';
+import { SCHEMA_SQL } from './schema.js';
 
 const DEMO_PASSWORD_HASH = '$2b$12$hAMvkH4mVG9e7Jr0hjcwWuy56zQs48n8vIrT/R6QomFrF3EnnhyCu';
-const __dirname = path.dirname(fileURLToPath(import.meta.url));
 
 let pool = null;
 let initPromise = null;
@@ -19,9 +16,13 @@ export function getPool() {
   if (pool) return pool;
 
   if (process.env.DATABASE_URL) {
+    const isLocal =
+      process.env.DATABASE_URL.includes('localhost') ||
+      process.env.DATABASE_URL.includes('127.0.0.1');
     pool = mysql.createPool({
       uri: process.env.DATABASE_URL,
       multipleStatements: true,
+      ...(isLocal ? {} : { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
     });
   } else {
     pool = mysql.createPool({
@@ -52,8 +53,7 @@ export async function initDb() {
 
   initPromise = (async () => {
     const db = getPool();
-    const schema = await fs.readFile(path.join(__dirname, 'schema.sql'), 'utf8');
-    await db.query(schema);
+    await db.query(SCHEMA_SQL);
 
     const [rows] = await db.query('SELECT COUNT(*) AS count FROM actors');
     if (rows[0].count === 0) {
