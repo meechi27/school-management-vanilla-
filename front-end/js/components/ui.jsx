@@ -242,7 +242,16 @@ export function DataTable({ columns, rows, searchKeys = [], empty = 'No records 
           {filtered.length === 0 && (
             <TableRow>
               <TableCell className="py-8 text-center text-muted-foreground" colSpan={columns.length}>
-                {empty}
+                {query ? (
+                  <div className="flex flex-col items-center gap-2">
+                    <span>No matching records for &ldquo;{query}&rdquo;.</span>
+                    <Button onClick={() => setQuery('')} size="xs" type="button" variant="secondary">
+                      Clear search
+                    </Button>
+                  </div>
+                ) : (
+                  empty
+                )}
               </TableCell>
             </TableRow>
           )}
@@ -463,7 +472,9 @@ export function FormDialog({
             ? []
             : field.type === 'item-lines'
               ? [{ itemId: '', quantity: 1, unitPrice: '' }]
-              : ''),
+              : field.type === 'date'
+                ? getTodayDate()
+                : ''),
     ]),
   );
   const [values, setValues] = useState(defaults);
@@ -523,6 +534,7 @@ export function FormDialog({
                   aria-invalid={Boolean(fieldError)}
                   id={inputId}
                   onChange={(event) => updateValue(field.name, event.target.value)}
+                  placeholder={field.placeholder}
                   required={field.required}
                   rows={3}
                   value={values[field.name]}
@@ -599,11 +611,15 @@ export function FormDialog({
                       : field.min
                   }
                   onChange={(event) => updateValue(field.name, event.target.value)}
+                  placeholder={field.placeholder}
                   required={field.required}
                   step={field.step}
                   type={field.type ?? 'text'}
                   value={values[field.name]}
                 />
+              )}
+              {field.hint && !fieldError && (
+                <p className="text-xs text-muted-foreground">{field.hint}</p>
               )}
               {fieldError && (
                 <p className="text-xs font-medium text-destructive">{fieldError}</p>

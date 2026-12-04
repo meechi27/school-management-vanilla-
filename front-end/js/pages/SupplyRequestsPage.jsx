@@ -2,6 +2,7 @@ import {
   ActionForm,
   Button,
   DataTable,
+  RecordDrawer,
   ScreenFrame,
   StatCards,
   StatusBadge,
@@ -21,11 +22,12 @@ export function SupplyRequestsPage() {
     type: 'CREATE_SUPPLY_REQUEST',
     title: 'New Supply Request',
     fields: [
-      { name: 'department', label: 'Department', required: true },
+      { name: 'department', label: 'Department', placeholder: 'e.g. Science, Mathematics', required: true },
       {
         name: 'reason',
         label: 'Justification',
         type: 'textarea',
+        placeholder: 'Why are these supplies needed?',
         wide: true,
         required: true,
       },
@@ -64,7 +66,13 @@ export function SupplyRequestsPage() {
     {
       key: 'items',
       label: 'Items',
-      render: (supplyRequest) => supplyRequest.items.length,
+      render: (supplyRequest) =>
+        supplyRequest.items
+          .map((line) => {
+            const item = state.items.find((i) => i.id === line.itemId);
+            return `${item?.name ?? line.itemId} ×${line.quantity}`;
+          })
+          .join(', '),
     },
     {
       key: 'status',
@@ -129,6 +137,7 @@ export function SupplyRequestsPage() {
             />
             <DataTable
               columns={supplyRequestColumns}
+              empty="No supply requests yet. Click 'New Request' to ask for materials."
               onRowClick={page.setSelected}
               rows={mySupplyRequests}
               searchKeys={['reference', 'department']}
@@ -137,7 +146,11 @@ export function SupplyRequestsPage() {
         )}
 
         {activeTab === 'Received Materials' && (
-          <DataTable columns={receivedMaterialColumns} rows={receivedMaterials} />
+          <DataTable
+            columns={receivedMaterialColumns}
+            empty="No materials issued yet. Fulfilled requests will appear here."
+            rows={receivedMaterials}
+          />
         )}
       </ScreenFrame>
 
@@ -147,6 +160,30 @@ export function SupplyRequestsPage() {
           sendAction={sendAction}
           onClose={() => page.setForm(null)}
           state={state}
+        />
+      )}
+
+      {page.selected && (
+        <RecordDrawer
+          fields={[
+            ['Reference', page.selected.reference],
+            ['Department', page.selected.department],
+            ['Date', page.selected.createdAt],
+            ['Status', <StatusBadge key="status" value={page.selected.status} />],
+            ['Justification', page.selected.reason],
+            [
+              'Items',
+              page.selected.items
+                .map((line) => {
+                  const item = state.items.find((i) => i.id === line.itemId);
+                  return `${item?.name ?? line.itemId} ×${line.quantity}`;
+                })
+                .join(', '),
+            ],
+          ]}
+          onClose={() => page.setSelected(null)}
+          record={page.selected}
+          title={`Supply Request · ${page.selected.reference}`}
         />
       )}
     </>

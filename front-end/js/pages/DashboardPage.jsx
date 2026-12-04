@@ -1,8 +1,11 @@
+import { Link } from 'react-router-dom';
+
 import { useApp } from '../context/AppContext.jsx';
 import {
   StatCards,
   formatMoney,
 } from '../components/ui.jsx';
+import { buttonVariants } from '../components/ui/button.jsx';
 import {
   Card,
   CardContent,
@@ -305,6 +308,106 @@ function getDashboardSections(state, currentUser) {
   ];
 }
 
+function getNextStep(state, currentUser) {
+  if (currentUser.role === 'principal') {
+    const pendingPr = state.purchaseRequests.filter((r) => r.status === 'pending_approval').length;
+    if (pendingPr > 0) {
+      return {
+        message: `${pendingPr} purchase ${pendingPr === 1 ? 'request needs' : 'requests need'} your approval.`,
+        label: 'Review requests',
+        to: '/principal/procurement',
+      };
+    }
+    const pendingTr = state.transportRequests.filter((r) => r.status === 'pending').length;
+    if (pendingTr > 0) {
+      return {
+        message: `${pendingTr} student transport ${pendingTr === 1 ? 'request is' : 'requests are'} waiting for a decision.`,
+        label: 'Review transport',
+        to: '/principal/transportation',
+      };
+    }
+    const openReports = state.driverReports.filter((r) => r.status !== 'resolved').length;
+    if (openReports > 0) {
+      return {
+        message: `${openReports} driver ${openReports === 1 ? 'report needs' : 'reports need'} your attention.`,
+        label: 'View reports',
+        to: '/principal/transportation',
+      };
+    }
+    return { message: 'All caught up — nothing waiting for your approval.', label: null, to: null };
+  }
+
+  if (currentUser.role === 'inventory_manager') {
+    const pendingSr = state.supplyRequests.filter((r) => r.status === 'pending').length;
+    if (pendingSr > 0) {
+      return {
+        message: `${pendingSr} department supply ${pendingSr === 1 ? 'request is' : 'requests are'} ready to fulfill.`,
+        label: 'Issue supplies',
+        to: '/inventory/stock',
+      };
+    }
+    const approvedPr = state.purchaseRequests.filter(
+      (pr) => pr.status === 'approved' && !state.consultations.some((c) => c.purchaseRequestId === pr.id),
+    ).length;
+    if (approvedPr > 0) {
+      return {
+        message: `${approvedPr} approved purchase ${approvedPr === 1 ? 'request is' : 'requests are'} ready for supplier consultation.`,
+        label: 'Create consultation',
+        to: '/inventory/procurement',
+      };
+    }
+    return { message: 'All caught up — stock and procurement are up to date.', label: null, to: null };
+  }
+
+  if (currentUser.role === 'teacher') {
+    const pending = state.supplyRequests.filter(
+      (r) => r.requesterId === currentUser.id && r.status === 'pending',
+    ).length;
+    return {
+      message: pending > 0
+        ? `You have ${pending} pending supply ${pending === 1 ? 'request' : 'requests'} awaiting fulfillment.`
+        : 'Need classroom or lab materials? Submit a new request in seconds.',
+      label: 'Go to Supply Requests',
+      to: '/teacher/requests',
+    };
+  }
+
+  if (currentUser.role === 'supplier') {
+    const myOffers = state.offers.filter((o) => o.supplierId === state.currentSupplierId);
+    const awaitingQuote = state.consultations.filter(
+      (c) =>
+        c.status === 'open' &&
+        c.supplierIds.includes(state.currentSupplierId) &&
+        !myOffers.some((o) => o.consultationId === c.id),
+    ).length;
+    return awaitingQuote > 0
+      ? {
+          message: `${awaitingQuote} quotation ${awaitingQuote === 1 ? 'request needs' : 'requests need'} your offer.`,
+          label: 'Submit offer',
+          to: '/supplier/quotations',
+        }
+      : { message: 'All caught up — no open quotation requests waiting for your response.', label: null, to: null };
+  }
+
+  const assignedRoute = state.routes.find(
+    (r) => r.driverId === currentUser.id && r.status === 'approved',
+  );
+  const activeJourney = state.journeys.find(
+    (j) => j.routeId === assignedRoute?.id && j.driverId === currentUser.id && j.status !== 'completed',
+  );
+  if (activeJourney) {
+    return {
+      message:
+        activeJourney.status === 'in_progress'
+          ? `Journey on ${assignedRoute?.name} is currently in progress.`
+          : `Next journey on ${assignedRoute?.name} is scheduled for ${activeJourney.date}.`,
+      label: 'Open My Route',
+      to: '/driver/route',
+    };
+  }
+  return { message: 'All caught up — no active journeys scheduled right now.', label: null, to: null };
+}
+
 export function DashboardPage() {
   const { state } = useApp();
   const currentUser = state.actors.find(
@@ -312,12 +415,28 @@ export function DashboardPage() {
   );
   const summaryCards = getDashboardStats(state, currentUser);
   const dashboardSections = getDashboardSections(state, currentUser);
+  const nextStep = getNextStep(state, currentUser);
 
   return (
     <>
       <StatCards
         items={summaryCards.map(([label, value]) => ({ label, value }))}
       />
+      <Card>
+        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
+          <div className="space-y-0.5">
+            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+              Next step
+            </p>
+            <p className="text-sm font-medium">{nextStep.message}</p>
+          </div>
+          {nextStep.label && nextStep.to && (
+            <Link className={buttonVariants({ variant: 'default' })} to={nextStep.to}>
+              {nextStep.label}
+            </Link>
+          )}
+        </CardContent>
+      </Card>
       <div className="grid gap-4 md:grid-cols-2">
         {dashboardSections.map(([heading, rows]) => (
           <Card key={heading}>

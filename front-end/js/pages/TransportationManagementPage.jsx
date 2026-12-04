@@ -64,7 +64,9 @@ export function TransportationManagementPage() {
         { name: 'name', label: 'Route name', required: true },
         {
           name: 'stops',
-          label: 'Stops (one per line: stop name, time)',
+          label: 'Stops',
+          hint: 'Enter one stop per line in the format: Stop name, HH:MM',
+          placeholder: 'Central Library, 07:25\nNorth Avenue, 07:45',
           type: 'textarea',
           required: true,
           wide: true,

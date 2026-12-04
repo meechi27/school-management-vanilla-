@@ -94,19 +94,24 @@ export function SupplierQuotationsPage() {
               {
                 key: 'action',
                 label: 'Action',
-                render: (item) => (
-                  <Button
-                    disabled={state.offers.some(
-                      (offer) =>
-                        offer.consultationId === item.id && offer.supplierId === supplierId,
-                    )}
-                    onClick={() => setConsultation(item)}
-                  >
-                    Submit Offer
-                  </Button>
-                ),
+                render: (item) => {
+                  const alreadySubmitted = state.offers.some(
+                    (offer) =>
+                      offer.consultationId === item.id && offer.supplierId === supplierId,
+                  );
+                  return (
+                    <Button
+                      disabled={alreadySubmitted}
+                      onClick={() => setConsultation(item)}
+                      variant={alreadySubmitted ? 'secondary' : 'primary'}
+                    >
+                      {alreadySubmitted ? 'Offer Submitted' : 'Submit Offer'}
+                    </Button>
+                  );
+                },
               },
             ]}
+            empty="No open quotation requests for this supplier right now."
             rows={openConsultations}
           />
         )}

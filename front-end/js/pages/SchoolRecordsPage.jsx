@@ -26,13 +26,13 @@ export function SchoolRecordsPage() {
   }));
 
   const studentFields = [
-    { name: 'id', label: 'Student ID', required: true },
+    { name: 'id', label: 'Student ID', placeholder: 'e.g. ST-26013', required: true },
     { name: 'firstName', label: 'First name', required: true },
     { name: 'lastName', label: 'Last name', required: true },
     { name: 'classId', label: 'Class', type: 'select', required: true, options: classOptions },
     { name: 'academicYear', label: 'Academic year', required: true, defaultValue: state.academicYear },
     { name: 'guardianName', label: 'Guardian name' },
-    { name: 'guardianPhone', label: 'Guardian phone', type: 'tel' },
+    { name: 'guardianPhone', label: 'Guardian phone', placeholder: 'e.g. +213 555 010 100', type: 'tel' },
   ];
 
   let formConfig = null;
@@ -122,6 +122,11 @@ export function SchoolRecordsPage() {
                   ),
                 },
               ]}
+              empty={
+                classFilter
+                  ? 'No students in this class yet.'
+                  : "No students registered yet. Click 'Register Student' to add one."
+              }
               onRowClick={screen.setSelected}
               rows={filteredStudents}
               searchKeys={['firstName', 'lastName', 'id']}

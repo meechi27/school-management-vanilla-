@@ -146,6 +146,17 @@ export function InventoryStockPage() {
     { key: 'reference', label: 'Request' },
     { key: 'requesterName', label: 'Requester' },
     { key: 'department', label: 'Department' },
+    {
+      key: 'items',
+      label: 'Requested Items',
+      render: (supplyRequest) =>
+        supplyRequest.items
+          .map((line) => {
+            const item = state.items.find((i) => i.id === line.itemId);
+            return `${item?.name ?? line.itemId} ×${line.quantity}`;
+          })
+          .join(', '),
+    },
     { key: 'createdAt', label: 'Date' },
     {
       key: 'status',

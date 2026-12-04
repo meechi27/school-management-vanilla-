@@ -92,6 +92,17 @@ export function DriverRoutePage() {
         </section>
       )}
 
+      {journey?.status === 'scheduled' && (
+        <p className="text-sm text-muted-foreground">
+          Ready to depart — tap <strong>Start Journey</strong> when you leave.
+        </p>
+      )}
+      {journey?.status === 'in_progress' && (
+        <p className="text-sm text-muted-foreground">
+          Journey in progress — tap <strong>Finish Journey</strong> when you arrive.
+        </p>
+      )}
+
       <div className="action-row journey-controls">
         {journey?.status === 'scheduled' && (
           <ConfirmAction message="Start the assigned journey now?" onConfirm={startJourney}>
@@ -130,6 +141,7 @@ export function DriverRoutePage() {
                 state.classes.find((record) => record.id === item.classId)?.name,
             },
           ]}
+          empty="No students assigned to your route yet."
           rows={state.students.filter((student) => route?.studentIds.includes(student.id))}
         />
       )}
@@ -154,6 +166,7 @@ export function DriverRoutePage() {
                 render: (item) => <StatusBadge value={item.status} />,
               },
             ]}
+            empty="No journeys recorded yet."
             rows={state.journeys.filter((item) => item.driverId === actor.id)}
           />
           <h2 className="text-base font-semibold">My reports</h2>
@@ -174,6 +187,7 @@ export function DriverRoutePage() {
               },
               { key: 'administrativeNote', label: 'Administrative note' },
             ]}
+            empty="No incident or maintenance reports filed."
             onRowClick={setDetail}
             rows={state.driverReports.filter((item) => item.driverId === actor.id)}
           />
