@@ -5,16 +5,7 @@ import { cn } from 'cn';
 
 import { useApp } from '../context/AppContext.jsx';
 import { dashboardPath, navigationByActor } from '../routes.jsx';
-import { Badge } from './ui/badge.jsx';
-import { Button, ConfirmAction } from './ui.jsx';
-
-const roleStyles = {
-  principal: 'border-purple-500/25 bg-purple-500/15 text-purple-700',
-  inventory_manager: 'border-blue-500/25 bg-blue-500/15 text-blue-700',
-  teacher: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-700',
-  supplier: 'border-amber-500/25 bg-amber-500/15 text-amber-700',
-  driver: 'border-cyan-500/25 bg-cyan-500/15 text-cyan-700',
-};
+import { Button, ConfirmAction, RoleBadge } from './ui.jsx';
 
 export function Layout({ children }) {
   const {
@@ -65,12 +56,7 @@ export function Layout({ children }) {
         </p>
 
         <div className="mb-4 rounded-lg border border-border bg-muted/40 p-2.5 space-y-1.5">
-          <Badge
-            className={cn('capitalize font-medium', roleStyles[actor.role])}
-            variant="outline"
-          >
-            {actor.role.replaceAll('_', ' ')}
-          </Badge>
+          <RoleBadge role={actor.role} />
           <p className="truncate text-xs text-muted-foreground" title={actor.email}>
             {actor.email}
           </p>

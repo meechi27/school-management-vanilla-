@@ -36,6 +36,25 @@ import {
 } from './ui/tabs.jsx';
 import { Textarea } from './ui/textarea.jsx';
 
+const roleStyles = {
+  principal: 'border-purple-500/25 bg-purple-500/15 text-purple-700',
+  inventory_manager: 'border-blue-500/25 bg-blue-500/15 text-blue-700',
+  teacher: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-700',
+  supplier: 'border-amber-500/25 bg-amber-500/15 text-amber-700',
+  driver: 'border-cyan-500/25 bg-cyan-500/15 text-cyan-700',
+};
+
+export function RoleBadge({ role, className }) {
+  return (
+    <Badge
+      className={cn('shrink-0 capitalize font-medium', roleStyles[role], className)}
+      variant="outline"
+    >
+      {role.replaceAll('_', ' ')}
+    </Badge>
+  );
+}
+
 const buttonVariantMap = {
   primary: 'default',
   secondary: 'outline',

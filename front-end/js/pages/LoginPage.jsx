@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Loader2Icon } from 'lucide-react';
 
-import { Button } from '../components/ui.jsx';
+import { Button, RoleBadge } from '../components/ui.jsx';
 import {
   Card,
   CardContent,
@@ -12,8 +12,23 @@ import {
 } from '../components/ui/card.jsx';
 import { Input } from '../components/ui/input.jsx';
 import { Label } from '../components/ui/label.jsx';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '../components/ui/select.jsx';
 import { useApp } from '../context/AppContext.jsx';
 import { dashboardPath } from '../routes.jsx';
+
+const DEMO_ACCOUNTS = [
+  { email: 'amira.benali@example.test', role: 'principal' },
+  { email: 'yacine.haddad@example.test', role: 'inventory_manager' },
+  { email: 'nadia.karim@example.test', role: 'teacher' },
+  { email: 'supplier@example.test', role: 'supplier' },
+  { email: 'samir.bensaid@example.test', role: 'driver' },
+];
 
 export function LoginPage() {
   const { user, logIn } = useApp();
@@ -80,14 +95,33 @@ export function LoginPage() {
             <form className="login-form space-y-4" noValidate onSubmit={submitLogin}>
               <div className="space-y-1.5">
                 <Label htmlFor="login-email">Email</Label>
-                <Input
-                  autoComplete="username"
-                  id="login-email"
-                  onChange={(event) => setEmail(event.target.value)}
-                  required
-                  type="email"
-                  value={email}
-                />
+                <Select onValueChange={setEmail} value={email}>
+                  <SelectTrigger className="h-9 w-full" id="login-email">
+                    <SelectValue>
+                      {(selectedEmail) => {
+                        const selected = DEMO_ACCOUNTS.find((a) => a.email === selectedEmail);
+                        return selected ? (
+                          <span className="flex w-full items-center justify-between gap-2 overflow-hidden">
+                            <span className="truncate">{selected.email}</span>
+                            <RoleBadge role={selected.role} />
+                          </span>
+                        ) : (
+                          'Select an account'
+                        );
+                      }}
+                    </SelectValue>
+                  </SelectTrigger>
+                  <SelectContent>
+                    {DEMO_ACCOUNTS.map((account) => (
+                      <SelectItem key={account.email} value={account.email}>
+                        <span className="flex w-full items-center justify-between gap-2">
+                          <span className="truncate">{account.email}</span>
+                          <RoleBadge role={account.role} />
+                        </span>
+                      </SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
 
               <div className="space-y-1.5">
