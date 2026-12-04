@@ -80,23 +80,6 @@ export function Layout({ children }) {
             </NavLink>
           ))}
         </nav>
-
-        <div className="sidebar-profile mt-6 flex items-center gap-3 rounded-lg border border-border bg-muted/40 p-3">
-          <span
-            aria-hidden="true"
-            className="flex size-9 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary"
-          >
-            {actor.name
-              .split(' ')
-              .map((part) => part[0])
-              .join('')
-              .slice(0, 2)}
-          </span>
-          <span className="min-w-0">
-            <strong className="block truncate text-sm font-medium">{actor.name}</strong>
-            <small className="block truncate text-xs text-muted-foreground">{actor.title}</small>
-          </span>
-        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">

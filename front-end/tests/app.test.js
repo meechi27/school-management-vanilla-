@@ -116,14 +116,14 @@ describe('React school-management application', () => {
     });
 
     expect(container.querySelector('.page-heading h1').textContent).toBe('Dashboard');
-    expect(container.querySelector('.sidebar-profile strong').textContent).toBe('Amira Benali');
+    expect(container.querySelector('.page-description').textContent).toContain('Amira Benali');
   });
 
   it('redirects an actor away from another role’s screen', () => {
     const container = renderAt('/principal/school', 'teacher');
 
     expect(container.querySelector('.page-heading h1').textContent).toBe('Dashboard');
-    expect(container.querySelector('.sidebar-profile small').textContent).toBe('Teacher / Department');
+    expect(container.querySelector('aside').textContent).toContain('teacher');
   });
 
   it('loads the initial dashboard from each role-specific route', () => {
@@ -137,7 +137,7 @@ describe('React school-management application', () => {
 
     for (const [path, actorId, expectedName] of cases) {
       const container = renderAt(path, actorId);
-      expect(container.querySelector('.sidebar-profile strong').textContent).toBe(expectedName);
+      expect(container.querySelector('.page-description').textContent).toContain(expectedName);
       act(() => root.unmount());
       root = null;
     }

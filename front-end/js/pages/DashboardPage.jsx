@@ -1,33 +1,15 @@
-import { Link } from 'react-router-dom';
-
 import { useApp } from '../context/AppContext.jsx';
 import {
   PageHeader,
   StatCards,
   formatMoney,
 } from '../components/ui.jsx';
-import { buttonVariants } from '../components/ui/button.jsx';
 import {
   Card,
   CardContent,
   CardHeader,
   CardTitle,
 } from '../components/ui/card.jsx';
-
-const quickLinksByRole = {
-  principal: [
-    ['School Records', '/principal/school'],
-    ['Procurement Approval', '/principal/procurement'],
-    ['Transportation Management', '/principal/transportation'],
-  ],
-  inventory_manager: [
-    ['Inventory & Stock', '/inventory/stock'],
-    ['Procurement Management', '/inventory/procurement'],
-  ],
-  teacher: [['Supply Requests', '/teacher/requests']],
-  supplier: [['Supplier Quotations', '/supplier/quotations']],
-  driver: [['My Route', '/driver/route']],
-};
 
 function getDashboardStats(state, currentUser) {
   const pendingSupplyRequests = state.supplyRequests.filter(
@@ -331,7 +313,6 @@ export function DashboardPage() {
   );
   const summaryCards = getDashboardStats(state, currentUser);
   const dashboardSections = getDashboardSections(state, currentUser);
-  const quickLinks = quickLinksByRole[currentUser.role];
 
   return (
     <>
@@ -342,22 +323,6 @@ export function DashboardPage() {
       <StatCards
         items={summaryCards.map(([label, value]) => ({ label, value }))}
       />
-      <Card>
-        <CardHeader>
-          <CardTitle>Quick actions</CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          {quickLinks.map(([label, href]) => (
-            <Link
-              className={buttonVariants({ variant: 'outline' })}
-              key={href}
-              to={href}
-            >
-              {label}
-            </Link>
-          ))}
-        </CardContent>
-      </Card>
       <div className="grid gap-4 md:grid-cols-2">
         {dashboardSections.map(([heading, rows]) => (
           <Card key={heading}>
