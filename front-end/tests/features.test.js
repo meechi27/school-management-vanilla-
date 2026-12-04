@@ -60,7 +60,8 @@ describe('MVP screens', () => {
 
   it.each(screens)('renders %s for the assigned actor', (path, actorId, title) => {
     const app = openRoute(path, actorId);
-    expect(app.querySelector('.page-heading h1').textContent).toBe(title);
+    const heading = app.querySelector('.page-heading h1') ?? app.querySelector('header strong');
+    expect(heading.textContent).toBe(title);
     expect(app.querySelector('main')).not.toBeNull();
   });
 

@@ -44,13 +44,18 @@ const roleStyles = {
   driver: 'border-cyan-500/25 bg-cyan-500/15 text-cyan-700',
 };
 
+const roleLabels = {
+  teacher: 'dpt',
+};
+
 export function RoleBadge({ role, className }) {
+  const label = roleLabels[role] ?? role.replaceAll('_', ' ');
   return (
     <Badge
       className={cn('shrink-0 capitalize font-medium', roleStyles[role], className)}
       variant="outline"
     >
-      {role.replaceAll('_', ' ')}
+      {label}
     </Badge>
   );
 }

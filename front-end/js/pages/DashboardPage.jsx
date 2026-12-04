@@ -1,6 +1,5 @@
 import { useApp } from '../context/AppContext.jsx';
 import {
-  PageHeader,
   StatCards,
   formatMoney,
 } from '../components/ui.jsx';
@@ -316,10 +315,6 @@ export function DashboardPage() {
 
   return (
     <>
-      <PageHeader
-        description={`Welcome back, ${currentUser.name}. Here is the latest activity for your workspace.`}
-        title="Dashboard"
-      />
       <StatCards
         items={summaryCards.map(([label, value]) => ({ label, value }))}
       />

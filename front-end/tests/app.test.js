@@ -115,29 +115,29 @@ describe('React school-management application', () => {
       );
     });
 
-    expect(container.querySelector('.page-heading h1').textContent).toBe('Dashboard');
-    expect(container.querySelector('.page-description').textContent).toContain('Amira Benali');
+    expect(container.querySelector('header strong').textContent).toBe('Dashboard');
+    expect(container.querySelector('aside').textContent).toContain('amira.benali@example.test');
   });
 
   it('redirects an actor away from another role’s screen', () => {
     const container = renderAt('/principal/school', 'teacher');
 
-    expect(container.querySelector('.page-heading h1').textContent).toBe('Dashboard');
-    expect(container.querySelector('aside').textContent).toContain('teacher');
+    expect(container.querySelector('header strong').textContent).toBe('Dashboard');
+    expect(container.querySelector('aside').textContent).toContain('dpt');
   });
 
   it('loads the initial dashboard from each role-specific route', () => {
     const cases = [
-      ['/principal/dashboard', 'principal', 'Amira Benali'],
-      ['/inventory/dashboard', 'inventory_manager', 'Yacine Haddad'],
-      ['/teacher/dashboard', 'teacher', 'Nadia Karim'],
-      ['/supplier/dashboard', 'supplier', 'Demo Supplier'],
-      ['/driver/dashboard', 'driver', 'Samir Bensaid'],
+      ['/principal/dashboard', 'principal', 'amira.benali@example.test'],
+      ['/inventory/dashboard', 'inventory_manager', 'yacine.haddad@example.test'],
+      ['/teacher/dashboard', 'teacher', 'nadia.karim@example.test'],
+      ['/supplier/dashboard', 'supplier', 'supplier@example.test'],
+      ['/driver/dashboard', 'driver', 'samir.bensaid@example.test'],
     ];
 
-    for (const [path, actorId, expectedName] of cases) {
+    for (const [path, actorId, expectedEmail] of cases) {
       const container = renderAt(path, actorId);
-      expect(container.querySelector('.page-description').textContent).toContain(expectedName);
+      expect(container.querySelector('aside').textContent).toContain(expectedEmail);
       act(() => root.unmount());
       root = null;
     }
