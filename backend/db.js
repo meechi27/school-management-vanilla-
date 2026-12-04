@@ -71,6 +71,12 @@ export async function initDb() {
   return initPromise;
 }
 
+export async function listLoginAccounts() {
+  const db = getPool();
+  const [rows] = await db.query('SELECT id, role, email FROM actors');
+  return rows;
+}
+
 export async function findActorByEmail(email) {
   const db = getPool();
   const [rows] = await db.query(

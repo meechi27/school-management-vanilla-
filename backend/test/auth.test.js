@@ -83,6 +83,17 @@ describe('demo login', () => {
     assert.equal(body.error.code, 'LOGIN_FAILED');
   });
 
+  it('lists available login accounts without exposing password hashes', async () => {
+    await startServer();
+
+    const response = await fetch(`${apiUrl}/auth/accounts`);
+    const body = await response.json();
+
+    assert.equal(response.status, 200);
+    assert.equal(body.accounts.length, 5);
+    assert.equal(body.accounts[0].password_hash, undefined);
+  });
+
   it('ends a session when the user logs out', async () => {
     await startServer();
 

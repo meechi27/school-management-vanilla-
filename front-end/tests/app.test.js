@@ -89,7 +89,6 @@ describe('React school-management application', () => {
   });
 
   it('logs in and opens the account dashboard', async () => {
-    const container = renderAt('/login');
     const user = {
       id: 'principal',
       actorId: 'principal',
@@ -101,6 +100,12 @@ describe('React school-management application', () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({
         ok: true,
+        json: async () => ({
+          accounts: [{ id: 'principal', role: 'principal', email: 'amira.benali@example.test' }],
+        }),
+      })
+      .mockResolvedValueOnce({
+        ok: true,
         json: async () => ({ user }),
       })
       .mockResolvedValueOnce({
@@ -108,6 +113,19 @@ describe('React school-management application', () => {
         json: async () => ({ data: createSchoolData() }),
       });
     vi.stubGlobal('fetch', fetchMock);
+
+    const container = renderAt('/login');
+
+    await act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 0));
+    });
+
+    const passwordInput = container.querySelector('#login-password');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    act(() => {
+      setter.call(passwordInput, 'schooldemo123');
+      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
 
     await act(async () => {
       container.querySelector('.login-form').dispatchEvent(
