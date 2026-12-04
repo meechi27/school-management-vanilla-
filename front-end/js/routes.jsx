@@ -2,6 +2,7 @@ import { Navigate } from 'react-router-dom';
 
 import { Layout } from './components/Layout.jsx';
 import { useApp } from './context/AppContext.jsx';
+import { AccountsPage } from './pages/AccountsPage.jsx';
 import { DashboardPage } from './pages/DashboardPage.jsx';
 import { DriverRoutePage } from './pages/DriverRoutePage.jsx';
 import { InventoryStockPage } from './pages/InventoryStockPage.jsx';
@@ -64,6 +65,7 @@ export const routeDefinitions = [
   { path: '/', element: <Navigate replace to="/login" /> },
   { path: '/access', element: <Navigate replace to="/login" /> },
   { path: '/login', element: <LoginPage /> },
+  { path: '/accounts', element: <AccountsPage /> },
   { path: '/principal/dashboard', element: rolePage('principal', <DashboardPage />) },
   { path: '/inventory/dashboard', element: rolePage('inventory_manager', <DashboardPage />) },
   { path: '/teacher/dashboard', element: rolePage('teacher', <DashboardPage />) },
