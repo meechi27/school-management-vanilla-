@@ -52,10 +52,6 @@ export function getSchoolData() {
   return request('/school-data');
 }
 
-export function getAccounts() {
-  return request('/accounts');
-}
-
 export function getCurrentUser() {
   return request('/auth/session');
 }

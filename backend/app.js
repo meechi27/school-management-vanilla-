@@ -13,7 +13,6 @@ import {
   findActorById,
   initDb,
   isDbConfigured,
-  listAccounts,
   loadSchoolData,
   saveSchoolData,
 } from './db.js';
@@ -126,21 +125,6 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   });
 
   // 2. Authentication routes
-  app.get('/api/accounts', async (req, res, next) => {
-    try {
-      let accounts;
-      if (isDbConfigured()) {
-        await initDb();
-        accounts = await listAccounts();
-      } else {
-        accounts = schoolData.actors.map(({ id, role, email }) => ({ id, role, email }));
-      }
-      return res.json({ accounts });
-    } catch (error) {
-      return next(error);
-    }
-  });
-
   app.get('/api/auth/session', async (req, res, next) => {
     try {
       if (!req.actorId) return res.json({ user: null });
