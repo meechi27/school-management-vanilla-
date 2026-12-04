@@ -100,12 +100,6 @@ describe('React school-management application', () => {
     const fetchMock = vi.fn()
       .mockResolvedValueOnce({
         ok: true,
-        json: async () => ({
-          accounts: [{ id: 'principal', role: 'principal', email: 'amira.benali@example.test' }],
-        }),
-      })
-      .mockResolvedValueOnce({
-        ok: true,
         json: async () => ({ user }),
       })
       .mockResolvedValueOnce({
@@ -115,14 +109,12 @@ describe('React school-management application', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     const container = renderAt('/login');
-
-    await act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 0));
-    });
-
-    const passwordInput = container.querySelector('#login-password');
     const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const emailInput = container.querySelector('#login-email');
+    const passwordInput = container.querySelector('#login-password');
     act(() => {
+      setter.call(emailInput, 'amira.benali@example.test');
+      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
       setter.call(passwordInput, 'schooldemo123');
       passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
     });
@@ -135,6 +127,46 @@ describe('React school-management application', () => {
 
     expect(container.querySelector('header strong').textContent).toBe('Dashboard');
     expect(container.querySelector('aside').textContent).toContain('amira.benali@example.test');
+  });
+
+  it('starts a 30 second cooldown after 5 failed login attempts', async () => {
+    vi.useFakeTimers();
+    const fetchMock = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 401,
+      json: async () => ({ error: { code: 'LOGIN_FAILED', message: 'Email or password is incorrect.' } }),
+    });
+    vi.stubGlobal('fetch', fetchMock);
+
+    const container = renderAt('/login');
+    const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value').set;
+    const emailInput = container.querySelector('#login-email');
+    const passwordInput = container.querySelector('#login-password');
+
+    act(() => {
+      setter.call(emailInput, 'amira.benali@example.test');
+      emailInput.dispatchEvent(new Event('input', { bubbles: true }));
+      setter.call(passwordInput, 'wrong');
+      passwordInput.dispatchEvent(new Event('input', { bubbles: true }));
+    });
+
+    for (let i = 0; i < 5; i += 1) {
+      await act(async () => {
+        container.querySelector('.login-form').dispatchEvent(
+          new Event('submit', { bubbles: true, cancelable: true }),
+        );
+      });
+    }
+
+    expect(container.querySelector('[role="alert"]').textContent).toContain('30s');
+    expect(container.querySelector('button[type="submit"]').disabled).toBe(true);
+
+    act(() => {
+      vi.advanceTimersByTime(30000);
+    });
+
+    expect(container.querySelector('button[type="submit"]').disabled).toBe(false);
+    vi.useRealTimers();
   });
 
   it('redirects an actor away from another role’s screen', () => {

@@ -13,7 +13,6 @@ import {
   findActorById,
   initDb,
   isDbConfigured,
-  listLoginAccounts,
   loadSchoolData,
   saveSchoolData,
 } from './db.js';
@@ -111,30 +110,21 @@ export function createApp(sessionSecret = process.env.SESSION_SECRET) {
   });
 
   const loginLimiter = rateLimit({
-    windowMs: 15 * 60 * 1000,
-    limit: 10,
+    windowMs: 30 * 1000,
+    limit: 5,
+    skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,
     handler: (req, res) =>
-      sendError(res, 429, 'TOO_MANY_LOGIN_ATTEMPTS', 'Too many login attempts. Try again later.'),
+      sendError(
+        res,
+        429,
+        'TOO_MANY_LOGIN_ATTEMPTS',
+        'Too many failed login attempts. Please wait 30 seconds before trying again.',
+      ),
   });
 
   // 2. Authentication routes
-  app.get('/api/auth/accounts', async (req, res, next) => {
-    try {
-      let accounts;
-      if (isDbConfigured()) {
-        await initDb();
-        accounts = await listLoginAccounts();
-      } else {
-        accounts = schoolData.actors.map(({ id, role, email }) => ({ id, role, email }));
-      }
-      return res.json({ accounts });
-    } catch (error) {
-      return next(error);
-    }
-  });
-
   app.get('/api/auth/session', async (req, res, next) => {
     try {
       if (!req.actorId) return res.json({ user: null });

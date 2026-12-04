@@ -83,15 +83,33 @@ describe('demo login', () => {
     assert.equal(body.error.code, 'LOGIN_FAILED');
   });
 
-  it('lists available login accounts without exposing password hashes', async () => {
+  it('rate-limits after 5 failed login attempts', async () => {
     await startServer();
 
-    const response = await fetch(`${apiUrl}/auth/accounts`);
-    const body = await response.json();
+    for (let attempt = 0; attempt < 5; attempt += 1) {
+      const res = await fetch(`${apiUrl}/auth/login`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          email: 'amira.benali@example.test',
+          password: 'wrong-password',
+        }),
+      });
+      assert.equal(res.status, 401);
+    }
 
-    assert.equal(response.status, 200);
-    assert.equal(body.accounts.length, 5);
-    assert.equal(body.accounts[0].password_hash, undefined);
+    const blocked = await fetch(`${apiUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        email: 'amira.benali@example.test',
+        password: 'wrong-password',
+      }),
+    });
+    const body = await blocked.json();
+
+    assert.equal(blocked.status, 429);
+    assert.equal(body.error.code, 'TOO_MANY_LOGIN_ATTEMPTS');
   });
 
   it('ends a session when the user logs out', async () => {

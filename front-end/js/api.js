@@ -37,9 +37,12 @@ async function request(path, options = {}) {
   }
 
   if (!response.ok) {
-    throw new Error(
+    const error = new Error(
       body?.error?.message || `The API request failed with status ${response.status}.`,
     );
+    error.status = response.status;
+    error.code = body?.error?.code;
+    throw error;
   }
 
   return body;
@@ -47,10 +50,6 @@ async function request(path, options = {}) {
 
 export function getSchoolData() {
   return request('/school-data');
-}
-
-export function getLoginAccounts() {
-  return request('/auth/accounts');
 }
 
 export function getCurrentUser() {
