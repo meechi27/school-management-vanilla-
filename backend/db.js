@@ -12,6 +12,22 @@ export function isDbConfigured() {
   return Boolean(process.env.DATABASE_URL || process.env.MYSQL_HOST);
 }
 
+function getTargetInfo() {
+  if (process.env.DATABASE_URL) {
+    try {
+      const parsed = new URL(process.env.DATABASE_URL);
+      return { source: 'DATABASE_URL', host: parsed.hostname, port: parsed.port || '3306' };
+    } catch {
+      return { source: 'DATABASE_URL', host: 'invalid-url', port: 'unknown' };
+    }
+  }
+  return {
+    source: 'MYSQL_HOST',
+    host: process.env.MYSQL_HOST || 'localhost',
+    port: String(process.env.MYSQL_PORT || 3306),
+  };
+}
+
 export function getPool() {
   if (pool) return pool;
 
@@ -22,6 +38,7 @@ export function getPool() {
     pool = mysql.createPool({
       uri: process.env.DATABASE_URL,
       multipleStatements: true,
+      connectTimeout: 20000,
       ...(isLocal ? {} : { ssl: { minVersion: 'TLSv1.2', rejectUnauthorized: true } }),
     });
   } else {
@@ -32,6 +49,7 @@ export function getPool() {
       password: process.env.MYSQL_PASSWORD || '',
       database: process.env.MYSQL_DATABASE || 'school_management',
       multipleStatements: true,
+      connectTimeout: 20000,
     });
   }
   return pool;
@@ -52,19 +70,25 @@ export async function initDb() {
   if (initPromise) return initPromise;
 
   initPromise = (async () => {
-    const db = getPool();
-    await db.query(SCHEMA_SQL);
+    try {
+      const db = getPool();
+      await db.query(SCHEMA_SQL);
 
-    const [rows] = await db.query('SELECT COUNT(*) AS count FROM actors');
-    if (rows[0].count === 0) {
-      const seed = createSchoolData();
-      for (const actor of seed.actors) {
-        await db.query(
-          'INSERT INTO actors (id, role, name, email, password_hash) VALUES (?, ?, ?, ?, ?)',
-          [actor.id, actor.role, actor.name, actor.email, DEMO_PASSWORD_HASH],
-        );
+      const [rows] = await db.query('SELECT COUNT(*) AS count FROM actors');
+      if (rows[0].count === 0) {
+        const seed = createSchoolData();
+        for (const actor of seed.actors) {
+          await db.query(
+            'INSERT INTO actors (id, role, name, email, password_hash) VALUES (?, ?, ?, ?, ?)',
+            [actor.id, actor.role, actor.name, actor.email, DEMO_PASSWORD_HASH],
+          );
+        }
+        await saveSchoolData(seed);
       }
-      await saveSchoolData(seed);
+    } catch (error) {
+      initPromise = null;
+      console.error(JSON.stringify({ event: 'db_init_failed', ...getTargetInfo(), code: error?.code }));
+      throw error;
     }
   })();
 
