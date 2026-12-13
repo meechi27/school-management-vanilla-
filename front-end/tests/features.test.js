@@ -69,6 +69,8 @@ describe('MVP screens', () => {
     const app = openRoute('/teacher/dashboard', 'teacher');
 
     expect(app.querySelector('.app-shell')).not.toBeNull();
+    expect(app.querySelector('.brand-mark').getAttribute('src')).toBe('/school-manager-logo.png');
+    expect(app.querySelector('.brand-name').textContent).toBe('School Manager');
     expect(app.querySelector('.app-sidebar')).not.toBeNull();
     expect(app.querySelector('.scene-backdrop')).not.toBeNull();
     expect(app.querySelector('.stat-grid')).not.toBeNull();

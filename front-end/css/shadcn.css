@@ -333,19 +333,22 @@
   text-decoration: none;
 }
 
-.brand-logo {
-  display: inline-flex;
+.brand-mark {
+  display: block;
   width: var(--control-h);
   height: var(--control-h);
   flex: 0 0 var(--control-h);
+  object-fit: contain;
+}
+
+.login-brand {
+  display: flex;
   align-items: center;
   justify-content: center;
-  border: 1px solid var(--glass-border-strong);
-  border-radius: var(--r-lg);
-  background: var(--dark-glass-logo);
-  color: var(--text-invert);
+  gap: var(--sp-3);
+  color: var(--text);
   font-size: var(--fs-body);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .workspace-label,

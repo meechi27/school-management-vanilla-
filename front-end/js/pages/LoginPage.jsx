@@ -106,14 +106,9 @@ export function LoginPage() {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center bg-muted/30 p-6">
       <div className="w-full max-w-sm space-y-6">
-        <header className="flex items-center justify-center gap-2.5 text-sm font-semibold">
-          <span
-            aria-hidden="true"
-            className="flex size-8 items-center justify-center rounded-lg bg-primary text-xs font-bold text-primary-foreground"
-          >
-            S
-          </span>
-          <span>Secondary School Management</span>
+        <header className="login-brand">
+          <img alt="" aria-hidden="true" className="brand-mark" src="/school-manager-logo.png" />
+          <span className="brand-name">School Manager</span>
         </header>
 
         <Card>

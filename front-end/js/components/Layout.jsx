@@ -108,10 +108,8 @@ export function Layout({ children }) {
           className="brand-link"
           to={dashboardPath[actor.id]}
         >
-          <span aria-hidden="true" className="brand-logo">
-            S
-          </span>
-          <span className="brand-name">School Management</span>
+          <img alt="" aria-hidden="true" className="brand-mark" src="/school-manager-logo.png" />
+          <span className="brand-name">School Manager</span>
         </Link>
 
         <p className="workspace-label">Workspace</p>

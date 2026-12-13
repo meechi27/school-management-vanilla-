@@ -56,6 +56,15 @@ describe('React school-management application', () => {
     expect(container.querySelector('.login-form')).not.toBeNull();
   });
 
+  it('shows the School Manager logo in the sign-in header', () => {
+    const container = renderAt('/login');
+    const logo = container.querySelector('.brand-mark');
+
+    expect(logo.getAttribute('src')).toBe('/school-manager-logo.png');
+    expect(logo.getAttribute('alt')).toBe('');
+    expect(container.querySelector('.brand-name').textContent).toBe('School Manager');
+  });
+
   it('checks the login session before showing application routes', async () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue({
       ok: true,
