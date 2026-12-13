@@ -65,6 +65,28 @@ describe('MVP screens', () => {
     expect(app.querySelector('main')).not.toBeNull();
   });
 
+  it('renders the dashboard with the glass shell and dashboard sections', () => {
+    const app = openRoute('/teacher/dashboard', 'teacher');
+
+    expect(app.querySelector('.app-shell')).not.toBeNull();
+    expect(app.querySelector('.app-sidebar')).not.toBeNull();
+    expect(app.querySelector('.scene-backdrop')).not.toBeNull();
+    expect(app.querySelector('.stat-grid')).not.toBeNull();
+    expect(app.querySelector('.next-step-banner')).not.toBeNull();
+    expect(app.querySelectorAll('.stat-card')).toHaveLength(4);
+    expect(app.querySelectorAll('.list-card')).toHaveLength(2);
+  });
+
+  it('renders supply requests with glass tabs, search, and a table card', () => {
+    const app = openRoute('/teacher/requests', 'teacher');
+
+    expect(app.querySelector('.supply-requests-page')).not.toBeNull();
+    expect(app.querySelector('[data-slot="tabs-list"].glass-tabs')).not.toBeNull();
+    expect(app.querySelector('.table-card')).not.toBeNull();
+    expect(app.querySelector('.table-search')).not.toBeNull();
+    expect(app.querySelector('table').textContent).toContain('Reference');
+  });
+
   it('switches screen tabs without losing the route', () => {
     const app = openRoute('/inventory/stock', 'inventory_manager');
     act(() => app.querySelector('[role="tab"][aria-selected="false"]').click());

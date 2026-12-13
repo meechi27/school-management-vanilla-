@@ -1,3 +1,5 @@
+import { PlusIcon } from 'lucide-react';
+
 import {
   ActionForm,
   Button,
@@ -104,55 +106,61 @@ export function SupplyRequestsPage() {
 
   return (
     <>
-      <ScreenFrame
-        activeTab={activeTab}
-        action={
-          activeTab === 'My Requests' && (
-            <Button onClick={() => page.setForm(true)}>New Request</Button>
-          )
-        }
-        description="Request school materials and review completed deliveries."
-        onTab={page.setTab}
-        tabs={['My Requests', 'Received Materials']}
-        title="Supply Requests"
-      >
-        {activeTab === 'My Requests' && (
-          <>
-            <StatCards
-              items={[
-                { label: 'Total Requests', value: mySupplyRequests.length },
-                {
-                  label: 'Pending',
-                  value: mySupplyRequests.filter(
-                    (supplyRequest) => supplyRequest.status === 'pending',
-                  ).length,
-                },
-                {
-                  label: 'Fulfilled',
-                  value: mySupplyRequests.filter(
-                    (supplyRequest) => supplyRequest.status === 'fulfilled',
-                  ).length,
-                },
-              ]}
-            />
-            <DataTable
-              columns={supplyRequestColumns}
-              empty="No supply requests yet. Click 'New Request' to ask for materials."
-              onRowClick={page.setSelected}
-              rows={mySupplyRequests}
-              searchKeys={['reference', 'department']}
-            />
-          </>
-        )}
+      <div className="supply-requests-page">
+        <ScreenFrame
+          activeTab={activeTab}
+          action={
+            activeTab === 'My Requests' && (
+              <Button onClick={() => page.setForm(true)}>
+                <PlusIcon aria-hidden="true" />
+                New Request
+              </Button>
+            )
+          }
+          description="Request school materials and review completed deliveries."
+          onTab={page.setTab}
+          tabs={['My Requests', 'Received Materials']}
+          title="Supply Requests"
+        >
+          {activeTab === 'My Requests' && (
+            <>
+              <StatCards
+                className="stat-grid--requests"
+                items={[
+                  { label: 'Total Requests', value: mySupplyRequests.length },
+                  {
+                    label: 'Pending',
+                    value: mySupplyRequests.filter(
+                      (supplyRequest) => supplyRequest.status === 'pending',
+                    ).length,
+                  },
+                  {
+                    label: 'Fulfilled',
+                    value: mySupplyRequests.filter(
+                      (supplyRequest) => supplyRequest.status === 'fulfilled',
+                    ).length,
+                  },
+                ]}
+              />
+              <DataTable
+                columns={supplyRequestColumns}
+                empty="No supply requests yet. Click 'New Request' to ask for materials."
+                onRowClick={page.setSelected}
+                rows={mySupplyRequests}
+                searchKeys={['reference', 'department']}
+              />
+            </>
+          )}
 
-        {activeTab === 'Received Materials' && (
-          <DataTable
-            columns={receivedMaterialColumns}
-            empty="No materials issued yet. Fulfilled requests will appear here."
-            rows={receivedMaterials}
-          />
-        )}
-      </ScreenFrame>
+          {activeTab === 'Received Materials' && (
+            <DataTable
+              columns={receivedMaterialColumns}
+              empty="No materials issued yet. Fulfilled requests will appear here."
+              rows={receivedMaterials}
+            />
+          )}
+        </ScreenFrame>
+      </div>
 
       {supplyRequestForm && (
         <ActionForm

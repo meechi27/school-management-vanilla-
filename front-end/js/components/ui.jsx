@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { Loader2Icon, PlusIcon, SearchIcon, Trash2Icon } from 'lucide-react';
+import {
+  CheckCircle2Icon,
+  ClipboardListIcon,
+  Clock3Icon,
+  Grid2X2Icon,
+  Loader2Icon,
+  PackageIcon,
+  PlusIcon,
+  SearchIcon,
+  Trash2Icon,
+} from 'lucide-react';
 import { cn } from 'cn';
 
 import { useApp } from '../context/AppContext.jsx';
@@ -36,14 +46,6 @@ import {
 } from './ui/tabs.jsx';
 import { Textarea } from './ui/textarea.jsx';
 
-const roleStyles = {
-  principal: 'border-purple-500/25 bg-purple-500/15 text-purple-700',
-  inventory_manager: 'border-blue-500/25 bg-blue-500/15 text-blue-700',
-  teacher: 'border-emerald-500/25 bg-emerald-500/15 text-emerald-700',
-  supplier: 'border-amber-500/25 bg-amber-500/15 text-amber-700',
-  driver: 'border-cyan-500/25 bg-cyan-500/15 text-cyan-700',
-};
-
 const roleLabels = {
   teacher: 'dpt',
 };
@@ -52,7 +54,7 @@ export function RoleBadge({ role, className }) {
   const label = roleLabels[role] ?? role.replaceAll('_', ' ');
   return (
     <Badge
-      className={cn('shrink-0 capitalize font-medium', roleStyles[role], className)}
+      className={cn('role-badge shrink-0 capitalize font-semibold', className)}
       variant="outline"
     >
       {label}
@@ -72,7 +74,7 @@ export function Button({ children, variant = 'primary', className, ...props }) {
   const isPrimary = mappedVariant === 'default';
   return (
     <ShadcnButton
-      className={cn(isPrimary && 'button--primary', className)}
+      className={cn(isPrimary && 'button--primary dark-glass', className)}
       variant={mappedVariant}
       {...props}
     >
@@ -83,32 +85,46 @@ export function Button({ children, variant = 'primary', className, ...props }) {
 
 export function PageHeader({ title, description, action }) {
   return (
-    <div className="page-heading flex flex-wrap items-start justify-between gap-4 border-b border-border pb-4">
+    <div className="page-heading">
       <div className="space-y-1">
-        <p className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
+        <p className="page-eyebrow">
           Workspace / {title}
         </p>
-        <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+        <h1>{title}</h1>
         {description && (
-          <p className="page-description text-sm text-muted-foreground">{description}</p>
+          <p className="page-description">{description}</p>
         )}
       </div>
-      {action}
+      {action && <div className="page-heading__action">{action}</div>}
     </div>
   );
 }
 
-export function StatCards({ items }) {
+const statIcons = {
+  'my requests': ClipboardListIcon,
+  'total requests': ClipboardListIcon,
+  pending: Clock3Icon,
+  fulfilled: CheckCircle2Icon,
+  'received materials': PackageIcon,
+};
+
+export function StatCards({ items, className }) {
   return (
-    <section aria-label="Summary" className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <section aria-label="Summary" className={cn('stat-grid', className)}>
       {items.map(({ label, value, note }) => (
-        <Card key={label} size="sm">
-          <CardHeader>
-            <CardDescription>{label}</CardDescription>
-            <CardTitle className="text-2xl font-semibold tabular-nums">{value}</CardTitle>
+        <Card className="glass glass-card stat-card" key={label} size="sm">
+          <CardHeader className="stat-card__header">
+            <CardDescription className="stat-card__label">{label}</CardDescription>
+            <CardTitle className="stat-card__value">{value}</CardTitle>
+            <span aria-hidden="true" className="icon-tile">
+              {(() => {
+                const Icon = statIcons[label.toLowerCase()] ?? Grid2X2Icon;
+                return <Icon />;
+              })()}
+            </span>
           </CardHeader>
           {note && (
-            <CardContent>
+            <CardContent className="stat-card__note">
               <p className="text-xs text-muted-foreground">{note}</p>
             </CardContent>
           )}
@@ -121,7 +137,7 @@ export function StatCards({ items }) {
 export function Tabs({ items, value, onChange }) {
   return (
     <ShadcnTabs onValueChange={onChange} value={value}>
-      <TabsList aria-label="Screen sections">
+      <TabsList aria-label="Screen sections" className="glass-tabs">
         {items.map((item) => (
           <TabsTrigger key={item} value={item}>
             {item}
@@ -132,31 +148,29 @@ export function Tabs({ items, value, onChange }) {
   );
 }
 
-const statusToneClasses = {
-  approved: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  fulfilled: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  completed: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  selected: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  resolved: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  active: 'bg-emerald-500/15 text-emerald-700 border-emerald-500/20',
-  pending: 'bg-amber-500/15 text-amber-700 border-amber-500/20',
-  pending_approval: 'bg-amber-500/15 text-amber-700 border-amber-500/20',
-  scheduled: 'bg-amber-500/15 text-amber-700 border-amber-500/20',
-  in_progress: 'bg-blue-500/15 text-blue-700 border-blue-500/20',
-  open: 'bg-blue-500/15 text-blue-700 border-blue-500/20',
-  rejected: 'bg-destructive/15 text-destructive border-destructive/20',
-  cancelled: 'bg-destructive/15 text-destructive border-destructive/20',
-  incident: 'bg-destructive/15 text-destructive border-destructive/20',
-  maintenance: 'bg-destructive/15 text-destructive border-destructive/20',
-};
+const successStatuses = new Set([
+  'approved',
+  'fulfilled',
+  'completed',
+  'selected',
+  'resolved',
+  'active',
+]);
+const pendingStatuses = new Set(['pending', 'pending_approval', 'scheduled']);
 
 export function StatusBadge({ value }) {
   const key = String(value ?? 'unknown').toLowerCase();
   const label = String(value ?? 'Unknown').replaceAll('_', ' ');
+  const tone = pendingStatuses.has(key)
+    ? 'pending'
+    : successStatuses.has(key)
+      ? 'success'
+      : 'neutral';
   return (
     <Badge
-      className={cn('capitalize', statusToneClasses[key])}
-      variant={statusToneClasses[key] ? 'outline' : 'secondary'}
+      className="status-badge capitalize"
+      data-status-tone={tone}
+      variant="outline"
     >
       {label}
     </Badge>
@@ -179,14 +193,14 @@ export function DataTable({ columns, rows, searchKeys = [], empty = 'No records 
   );
 
   return (
-    <Card className="overflow-hidden py-0">
+    <Card className="glass glass-card table-card">
       {searchKeys.length > 0 && (
-        <div className="border-b border-border p-3">
-          <div className="relative max-w-sm">
-            <SearchIcon className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-muted-foreground" />
+        <div className="table-search">
+          <div className="table-search__field">
+            <SearchIcon aria-hidden="true" className="table-search__icon" />
             <Input
               aria-label="Search records"
-              className="pl-8"
+              className="table-search__input"
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Search records…"
               type="search"
@@ -257,7 +271,7 @@ export function DataTable({ columns, rows, searchKeys = [], empty = 'No records 
           )}
         </TableBody>
       </Table>
-      <div className="border-t border-border bg-muted/30 px-4 py-2 text-xs text-muted-foreground">
+      <div className="table-footer">
         {filtered.length} {filtered.length === 1 ? 'record' : 'records'}
       </div>
     </Card>

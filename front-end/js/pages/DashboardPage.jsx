@@ -418,47 +418,50 @@ export function DashboardPage() {
   const nextStep = getNextStep(state, currentUser);
 
   return (
-    <>
+    <div className="dashboard-page">
       <StatCards
         items={summaryCards.map(([label, value]) => ({ label, value }))}
       />
-      <Card>
-        <CardContent className="flex flex-wrap items-center justify-between gap-3 py-4">
-          <div className="space-y-0.5">
-            <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+      <Card className="glass glass-card next-step-banner">
+        <CardContent className="next-step-banner__content">
+          <div>
+            <p className="next-step-banner__eyebrow">
               Next step
             </p>
-            <p className="text-sm font-medium">{nextStep.message}</p>
+            <p className="next-step-banner__message">{nextStep.message}</p>
           </div>
           {nextStep.label && nextStep.to && (
-            <Link className={buttonVariants({ variant: 'default' })} to={nextStep.to}>
+            <Link
+              className={buttonVariants({ className: 'button--primary dark-glass', variant: 'default' })}
+              to={nextStep.to}
+            >
               {nextStep.label}
             </Link>
           )}
         </CardContent>
       </Card>
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="dashboard-sections">
         {dashboardSections.map(([heading, rows]) => (
-          <Card key={heading}>
-            <CardHeader>
-              <CardTitle>{heading}</CardTitle>
+          <Card className="glass glass-card list-card" key={heading}>
+            <CardHeader className="list-card__header">
+              <CardTitle className="list-card__title">{heading}</CardTitle>
             </CardHeader>
-            <CardContent>
+            <CardContent className="list-card__content">
               {rows.length ? (
-                <ul className="space-y-2 text-sm">
+                <ul className="list-card__rows">
                   {rows.map((row, index) => (
-                    <li className="border-b border-border/60 pb-2 last:border-b-0 last:pb-0" key={`${heading}-${index}`}>
+                    <li className="list-card__row" key={`${heading}-${index}`}>
                       {row}
                     </li>
                   ))}
                 </ul>
               ) : (
-                <p className="text-sm text-muted-foreground">Nothing to review right now.</p>
+                <p className="list-card__empty">Nothing to review right now.</p>
               )}
             </CardContent>
           </Card>
         ))}
       </div>
-    </>
+    </div>
   );
 }
